@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Defs from "./Defs.jsx";
 import { useTally } from "./useTally.js";
-import { createOrder, adminState, adminFund, adminRelease, adminOrders, adminOrderPaid, adminOrderCancel } from "./api.js";
+import { createOrder, adminState, adminFund, adminRelease, adminOrders, adminOrderPaid, adminOrderCancel, adminExport } from "./api.js";
 
 const clean = (n, d) => n.toFixed(d).replace(/\.?0+$/, "");
 
@@ -150,6 +150,21 @@ export default function App() {
       refresh();
     } catch (e) {
       setMsg(e.message);
+    } finally { setBusy(false); }
+  }
+
+  async function downloadCsv() {
+    setBusy(true); setMsg("");
+    try {
+      const text = await adminExport(token);
+      const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bazm-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (err) {
+      setMsg(err.message);
     } finally { setBusy(false); }
   }
 
@@ -381,7 +396,12 @@ export default function App() {
 
         {adminOn && (
           <section className="admin show">
-            <h3>Orders</h3>
+            <div className="admin-head">
+              <h3>Orders ({orders.length})</h3>
+              {!import.meta.env.VITE_MOCK && (
+                <button type="button" className="btn btn-ghost" disabled={busy} onClick={downloadCsv}>Download CSV</button>
+              )}
+            </div>
             {msg && <p className="c-msg">{msg}</p>}
             {orders.length === 0 ? (
               <p>No orders yet.</p>

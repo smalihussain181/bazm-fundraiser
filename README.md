@@ -44,6 +44,7 @@ Modelled on the committee's WooCommerce donation page: fixed price per item, an 
 - **Placing the order counts as paid.** The mats turn crimson and the live total updates for every visitor immediately. If any chosen mat was just taken, nothing is saved and the donor chooses again.
 - Bank details are shown after the order, with the order number as the reference. The app does not check that money arrived.
 - The committee opens `/#admin`, signs in with `ADMIN_TOKEN`, and sees every order with donor contact details. Cancel and free mats reverses an order (for example a transfer that never arrived) and takes it off the tally.
+- **Download CSV** on the committee screen exports every order (name, email, phone, mats, amount, method, notes, time in Perth) for backup and follow ups.
 - Donor contact details are never sent to the public page. The name shown on a mat is a separate optional field.
 
 ## API

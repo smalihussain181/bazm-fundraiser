@@ -4,6 +4,23 @@
 import crypto from "node:crypto";
 
 const KEY = "state";
+
+// ---- CSV export helpers (committee only) ----
+const CSV_HEAD = ["Order", "Status", "Placed (Perth time)", "Name", "Email", "Phone", "Mats", "Amount", "Payment method", "Notes", "Name shown on mats"];
+function csvCell(v) {
+  let t = String(v ?? "");
+  // Stop spreadsheet formulas: a donor-typed value starting with = + - @ must not run as a formula.
+  if (/^[=+\-@\t\r]/.test(t) && !/^[+\-]?[\d\s()\-.]+$/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+const perthTime = (ms) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", dateStyle: "short", timeStyle: "short", hour12: false }).format(new Date(ms)).replace(",", "");
+export function ordersToCsv(rows) {
+  const lines = [CSV_HEAD.map(csvCell).join(",")];
+  for (const r of rows) lines.push([r.ref, r.status, perthTime(r.createdAt), r.name, r.email, r.phone, r.mats.join(" "), r.total, r.method === "bank" ? "Bank transfer" : "Card or PayPal", r.notes, r.display].map(csvCell).join(","));
+  return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+
 const SEED_MATS = { 1: "Syed Hussain", 6: "Syed Hussain", 8: "Syed Hussain", 63: "" };
 
 export function createHandler(openStore, env = process.env) {
@@ -152,6 +169,12 @@ export function createHandler(openStore, env = process.env) {
           const cur = await read();
           const s = cur ? cur.state : seed();
           return json(s.orders.slice(0, 200).map((o) => ({ ...pubOrder(o), name: o.name, email: o.email, phone: o.phone, notes: o.notes, paidAt: o.paidAt })));
+        }
+        if (path === "/api/admin/export" && method === "GET") {
+          const cur = await read();
+          const s = cur ? cur.state : seed();
+          const rows = s.orders.map((o) => ({ ...pubOrder(o), name: o.name, email: o.email, phone: o.phone, notes: o.notes, display: (s.mats[o.mats[0]] && s.mats[o.mats[0]].order === o.id && s.mats[o.mats[0]].name) || "" }));
+          return new Response(ordersToCsv(rows.reverse()), { status: 200, headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store" } });
         }
         let m;
         if ((m = path.match(/^\/api\/admin\/orders\/(\d+)\/cancel$/)) && method === "POST") {

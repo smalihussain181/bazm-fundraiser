@@ -141,6 +141,8 @@ h1 .dot { color: var(--brass); }
 .qty small { color: var(--muted); font-weight: 400; font-size: 13px; }
 input, button { touch-action: manipulation; }
 .confirm input { font-size: 16px; } /* stops iOS zooming into fields */
+.admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.admin-head h3 { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .live i { animation: none; } .mat, .tray, .bar span { transition: none; } }
 @media (max-width: 460px) {
   .note { display: none; }

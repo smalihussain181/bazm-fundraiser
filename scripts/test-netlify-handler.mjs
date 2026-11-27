@@ -65,4 +65,18 @@ const card = await order([90], { method: "card" }); assert.ok(card.body.payUrl.i
 const h2 = createHandler(() => fakeStore(), { AccountName: "Bazm Inc", BSB: "066000", AccountNumber: "12345678" });
 const b2 = await h2(new Request("http://x/api/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mats: [5], name: "D", email: "d@x.co", phone: "0400111222", agree: true }) })).then((r) => r.json());
 assert.deepEqual(b2.bank, { accountName: "Bazm Inc", bsb: "066000", accountNumber: "12345678", reference: b2.ref });
+// 9. CSV export: needs the token, includes every order, neutralises formulas
+assert.equal((await h(new Request("http://x/api/admin/export"))).status, 401);
+await order([95], { name: "=HYPERLINK(\"http://evil\")", phone: "+61 400 111 222", notes: 'He said "hi", ok' });
+const csvRes = await h(new Request("http://x/api/admin/export", { headers: A }));
+assert.equal(csvRes.status, 200); assert.match(csvRes.headers.get("content-type"), /text\/csv/);
+const raw = new Uint8Array(await csvRes.arrayBuffer());
+assert.deepEqual([...raw.slice(0, 3)], [0xef, 0xbb, 0xbf], "starts with a UTF-8 BOM so Excel reads it correctly");
+const csv = new TextDecoder("utf-8", { ignoreBOM: true }).decode(raw).replace(/^\uFEFF/, "");
+assert.ok(csv.startsWith('"Order","Status"'));
+assert.ok(csv.includes('"\'=HYPERLINK'), "formula neutralised");
+assert.ok(csv.includes('"+61 400 111 222"'), "normal phone untouched");
+assert.ok(csv.includes('"He said ""hi"", ok"'), "quotes escaped");
+const dataRows = csv.trim().split("\r\n").length - 1;
+assert.ok(dataRows >= 30, "contains all orders, not just 200 or 1: " + dataRows);
 console.log("all handler tests passed; final rev:", (await call("/api/state")).body.updatedAt);

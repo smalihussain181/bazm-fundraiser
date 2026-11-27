@@ -94,6 +94,23 @@ function purgeExpired() {
   return q.purge.run(cutoff).changes > 0;
 }
 
+
+// ---- CSV export helpers (committee only) ----
+const CSV_HEAD = ["Order", "Status", "Placed (Perth time)", "Name", "Email", "Phone", "Mats", "Amount", "Payment method", "Notes", "Name shown on mats"];
+function csvCell(v) {
+  let t = String(v ?? "");
+  // Stop spreadsheet formulas: a donor-typed value starting with = + - @ must not run as a formula.
+  if (/^[=+\-@\t\r]/.test(t) && !/^[+\-]?[\d\s()\-.]+$/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+const perthTime = (ms) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", dateStyle: "short", timeStyle: "short", hour12: false }).format(new Date(ms)).replace(",", "");
+function ordersToCsv(rows) {
+  const lines = [CSV_HEAD.map(csvCell).join(",")];
+  for (const r of rows) lines.push([r.ref, r.status, perthTime(r.createdAt), r.name, r.email, r.phone, r.mats.join(" "), r.total, r.method === "bank" ? "Bank transfer" : "Card or PayPal", r.notes, r.display].map(csvCell).join(","));
+  return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+
 const refOf = (id) => "BZM-" + String(id).padStart(4, "0");
 function publicOrder(o) {
   return {
@@ -284,6 +301,15 @@ app.get("/api/admin/orders", requireAdmin, (_req, res) => {
   res.json(q.listOrders.all().map((o) => ({
     ...publicOrder(o), name: o.name, email: o.email, phone: o.phone, notes: o.notes, paidAt: o.paid_at,
   })));
+});
+
+app.get("/api/admin/export", requireAdmin, (_req, res) => {
+  const getDisplay = db.prepare("SELECT name FROM mats WHERE order_id = ? LIMIT 1");
+  const rows = q.listOrders.all().reverse().map((o) => ({
+    ...publicOrder(o), name: o.name, email: o.email, phone: o.phone, notes: o.notes, display: getDisplay.get(o.id)?.name || "",
+  }));
+  res.set({ "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store" });
+  res.send(ordersToCsv(rows));
 });
 
 app.post("/api/admin/orders/:id/paid", requireAdmin, (req, res) => {

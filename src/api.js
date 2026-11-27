@@ -22,6 +22,11 @@ export const createOrder = (payload) => request("/api/orders", { method: "POST",
 export const adminState = (token) => request("/api/admin/state", { token });
 export const adminFund = (token, mats, name) => request("/api/admin/fund", { method: "POST", body: { mats, name }, token });
 export const adminRelease = (token, mats) => request("/api/admin/release", { method: "POST", body: { mats }, token });
+export async function adminExport(token) {
+  const res = await fetch("/api/admin/export", { headers: { "x-admin-token": token } });
+  if (!res.ok) throw new Error(res.status === 401 ? "Unauthorized" : `Export failed (${res.status})`);
+  return res.text();
+}
 export const adminOrders = (token) => request("/api/admin/orders", { token });
 export const adminOrderPaid = (token, id) => request(`/api/admin/orders/${id}/paid`, { method: "POST", token });
 export const adminOrderCancel = (token, id) => request(`/api/admin/orders/${id}/cancel`, { method: "POST", token });
