@@ -14,8 +14,16 @@ React (Vite) front end with a small Node and SQLite server. The tally lives on t
 
 The server serves `dist/` and the API on `PORT`. Host it anywhere that runs Node and has a persistent disk (Render, Railway, Fly.io, a VPS). If a proxy sits in front, keep response buffering off for `/api/stream`.
 
-## Quick test hosting (Netlify or Vercel)
-These hosts are serverless, so they can run the **preview build** (sample data, runs entirely in the browser) but not the real server, which needs a disk for the database and a long-lived connection for live updates. Import the GitHub repo and deploy with the defaults: `netlify.toml` and `vercel.json` already point at `npm run build:demo`. Each visitor then has their own private sample data. For a shared live tally between testers use the real server on a Node host (Render, Railway, Fly.io, or IIS below).
+## Host on Netlify (shared live tally, no server to run)
+The repo includes a Netlify Function (`netlify/functions/api.mjs`) that stores everything in Netlify Blobs, so every visitor sees one shared tally. The page checks for changes every 4 seconds, and straight after anyone places an order. Two people ordering the same mat at the same moment cannot both get it.
+
+1. Import the GitHub repo into Netlify and keep the defaults (`netlify.toml` sets the build).
+2. Site configuration, Environment variables, add: `ADMIN_TOKEN` (long random string), `BANK_ACCOUNT_NAME`, `BANK_BSB`, `BANK_ACCOUNT_NUMBER`, and optionally `DONATE_URL`. Redeploy.
+3. The tally starts with 4 sample funded mats. Set `SEED_SAMPLE=0` before the first visit to start empty, or free them later from the committee screen at `/#admin`.
+
+Tests: `node scripts/test-netlify-handler.mjs` simulates many people ordering at once.
+
+The preview with fake data still exists as `npm run build:demo` (used for the Claude preview link). It is not what Netlify builds.
 
 ## Host on IIS (Windows Server)
 IIS cannot run Node directly, so IIS stays the public front door (ports 80 and 443, certificate, domain) and forwards requests to the Node app, which runs as a Windows service on localhost.

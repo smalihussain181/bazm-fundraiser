@@ -1,7 +1,8 @@
-# Static preview with sample data (no server). The real app needs a Node host, see README.
+# Real, shared version: the site plus a Netlify Function that keeps one tally for everyone.
 [build]
-  command = "npm run build:demo"
-  publish = "dist-demo"
+  command = "npm run build"
+  publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
+  VITE_LIVE_MODE = "poll"

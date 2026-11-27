@@ -6,7 +6,7 @@ import { createOrder, adminState, adminFund, adminRelease, adminOrders, adminOrd
 const clean = (n, d) => n.toFixed(d).replace(/\.?0+$/, "");
 
 export default function App() {
-  const { config, state, conn } = useTally();
+  const { config, state, conn, refresh } = useTally();
   const [selected, setSelected] = useState(() => new Set());
   const [panel, setPanel] = useState(null); // { kind: 'pledge' | 'fund' | 'release' | 'done', ... }
   const [name, setName] = useState("");
@@ -117,11 +117,13 @@ export default function App() {
     setBusy(true); setMsg("");
     try {
       const order = await createOrder({ mats: ids, ...form });
+      refresh();
       setSelected(new Set());
       setPanel({ kind: "done", order });
       setForm((f) => ({ ...f, notes: "", agree: false }));
     } catch (err) {
       setMsg(err.message);
+      refresh();
     } finally { setBusy(false); }
   }
 
@@ -130,6 +132,7 @@ export default function App() {
     try {
       await (action === "paid" ? adminOrderPaid(token, id) : adminOrderCancel(token, id));
       setOrders(await adminOrders(token));
+      refresh();
     } catch (err) {
       setMsg(err.message);
     } finally { setBusy(false); }
@@ -144,6 +147,7 @@ export default function App() {
       setSelected(new Set());
       setPanel(null);
       setName("");
+      refresh();
     } catch (e) {
       setMsg(e.message);
     } finally { setBusy(false); }
