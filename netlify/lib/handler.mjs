@@ -21,7 +21,12 @@ export function createHandler(openStore, env = process.env) {
       env.PAY_INSTRUCTIONS ||
       "Please pay by bank transfer and use your order number as the reference. The committee will confirm your payment.",
   };
-  const BANK = { accountName: env.BANK_ACCOUNT_NAME || "", bsb: env.BANK_BSB || "", accountNumber: env.BANK_ACCOUNT_NUMBER || "" };
+  // Also accepts the shorter names AccountName, BSB and AccountNumber.
+  const BANK = {
+    accountName: env.BANK_ACCOUNT_NAME || env.AccountName || "",
+    bsb: env.BANK_BSB || env.BSB || "",
+    accountNumber: env.BANK_ACCOUNT_NUMBER || env.AccountNumber || "",
+  };
   const ADMIN_TOKEN = env.ADMIN_TOKEN || "";
   const N = CONFIG.totalMats;
 

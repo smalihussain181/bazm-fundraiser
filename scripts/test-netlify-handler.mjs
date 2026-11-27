@@ -61,4 +61,8 @@ assert.equal((await order([10, 11])).status, 200, "freed mats can be taken again
 // 7. manual fund/release and card order link
 assert.equal((await call("/api/admin/release", "POST", { mats: [1] }, A)).status, 200);
 const card = await order([90], { method: "card" }); assert.ok(card.body.payUrl.includes("reference=BZM-"));
+// 8. bank details appear with the short variable names too
+const h2 = createHandler(() => fakeStore(), { AccountName: "Bazm Inc", BSB: "066000", AccountNumber: "12345678" });
+const b2 = await h2(new Request("http://x/api/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mats: [5], name: "D", email: "d@x.co", phone: "0400111222", agree: true }) })).then((r) => r.json());
+assert.deepEqual(b2.bank, { accountName: "Bazm Inc", bsb: "066000", accountNumber: "12345678", reference: b2.ref });
 console.log("all handler tests passed; final rev:", (await call("/api/state")).body.updatedAt);

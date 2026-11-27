@@ -25,9 +25,9 @@ const CONFIG = {
 };
 // Bank details are only revealed to someone who has placed an order.
 const BANK = {
-  accountName: process.env.BANK_ACCOUNT_NAME || "",
-  bsb: process.env.BANK_BSB || "",
-  accountNumber: process.env.BANK_ACCOUNT_NUMBER || "",
+  accountName: process.env.BANK_ACCOUNT_NAME || process.env.AccountName || "",
+  bsb: process.env.BANK_BSB || process.env.BSB || "",
+  accountNumber: process.env.BANK_ACCOUNT_NUMBER || process.env.AccountNumber || "",
 };
 const PORT = Number(process.env.PORT || 3001);
 // Set HOST=127.0.0.1 when a web server such as IIS sits in front, so only it can reach the app.
